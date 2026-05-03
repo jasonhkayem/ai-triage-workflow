@@ -1,0 +1,6 @@
+Source: {{ source }}
+Message: {{ message }}
+
+Extract structured enrichment data.
+
+Return only JSON.

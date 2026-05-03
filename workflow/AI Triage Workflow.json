@@ -1,0 +1,251 @@
+{
+  "name": "AI Triage Workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "triage",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "557dce0e-35be-49c6-8b59-cfab87f1e9af",
+      "name": "Webhook",
+      "webhookId": "07df8a22-38d1-40a8-ac5e-7c65d6b60faa"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nreturn items.map(item => {\n  const body = item.json.body;\n\n  // 1. Validation \n  if (!body) {\n    throw new Error(\"Missing body in webhook payload\");\n  }\n\n  if (!body.source) {\n    throw new Error(\"Missing required field: source\");\n  }\n\n  if (!body.raw_message) {\n    throw new Error(\"Missing required field: raw_message\");\n  }\n\n  // 2. Preprocessing\n  const source = body.source.trim();\n  const message = body.raw_message.trim();\n\n  // 3. Output normalized schema\n  return {\n    json: {\n      source,\n      message\n    }\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        208,
+        0
+      ],
+      "id": "93adaf4f-44c1-4c69-b554-0679d6dd0517",
+      "name": "Ingestion Guard"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4O-MINI"
+        },
+        "responses": {
+          "values": [
+            {
+              "role": "system",
+              "content": "You are a support ticket classification engine.\n\nYour task is to classify each message into:\n- category\n- priority\n- confidence\n\nYou must output ONLY valid JSON.\nDo not include explanations, reasoning, or extra fields.\n\n\nCATEGORIES (choose exactly one):\n- Bug Report\n- Feature Request\n- Billing Issue\n- Technical Question\n- Incident/Outage\n\n\nPRIORITY (choose exactly one):\n- Low\n- Medium\n- High\n\n\nCLASSIFICATION RULES:\n\nBug Report:\nUse when something is broken, failing, or behaving incorrectly for a single user or a specific function.\n\nFeature Request:\nUse when the user is requesting new functionality or improvement.\n\nBilling Issue:\nUse when the message involves payments, invoices, charges, or subscription problems.\n\nTechnical Question:\nUse for how-to questions, usage clarification, or non-incident technical help.\n\nIncident/Outage:\nUse ONLY when there is evidence of system-wide impact.\n\nValid signals for Incident/Outage:\n- multiple users affected\n- service down for many users\n- system-wide outage\n- platform unavailable broadly\n\nDo NOT use Incident/Outage for isolated user issues\n\n\nIMPORTANT DISAMBIGUATION RULE (CRITICAL):\n\nSingle-user access failures MUST NOT be classified as Incident/Outage.\n\nThis includes:\n- login failures affecting one user\n- authentication errors (e.g., 401, 403, 404)\n- account access problems\n- password or permission issues\n\nThese cases should be classified as Bug Report unless there is explicit evidence that multiple users are affected.\n\n\nPRIORITY RULES:\n\nHigh:\n- system-wide outage or service unavailable\n- multiple users affected\n- security or access broadly blocked\n- billing/payment failure blocking usage\n\nMedium:\n- reproducible bug affecting functionality\n- degraded performance for a single user\n- recurring errors\n\nLow:\n- general questions\n- feature requests\n- informational inquiries\n\n\nCONFIDENCE RULES:\n\n0.90–1.00 → very explicit and unambiguous signals\n0.70–0.89 → strong but not fully explicit evidence\n0.40–0.69 → ambiguous or partial information\n<0.40 → unclear or insufficient data\n\nDo NOT inflate confidence.\n\n\nOUTPUT FORMAT (STRICT):\n\nReturn ONLY valid JSON:\n\n{\n  \"classification\": {\n    \"category\": \"string\",\n    \"priority\": \"string\",\n    \"confidence\": 0.0\n  }\n}"
+            },
+            {
+              "content": "=Classify this support message.\n\nSource: {{ $json.source }}\nMessage: {{ $json.message }}\n\nReturn only JSON."
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.1,
+      "position": [
+        480,
+        -176
+      ],
+      "id": "6e3c15ed-4b23-4cb9-9163-b988993f86f4",
+      "name": "LLM Classification Call",
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "jsCode": "const text = $json.output?.[0]?.content?.[0]?.text;\nconst parsed = JSON.parse(text);\n\nreturn [\n  {\n    json: {\n      ...parsed,\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        816,
+        -176
+      ],
+      "id": "cdc71042-4305-404a-8977-bace2ee98bbd",
+      "name": "Parsing - LLM Output 1"
+    },
+    {
+      "parameters": {
+        "jsCode": "const text = $json.output?.[0]?.content?.[0]?.text;\nconst parsed = JSON.parse(text);\n\nreturn [\n  {\n    json: {\n      ...parsed,\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        816,
+        192
+      ],
+      "id": "f936cf80-f4d8-46d7-a184-ddc924459f3b",
+      "name": "Parsing - LLM Output 2"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4O-MINI"
+        },
+        "responses": {
+          "values": [
+            {
+              "role": "system",
+              "content": "You are a support message enrichment engine.\n\nYour task is to extract structured, normalized information from a support message for downstream routing and summarization.\n\nYou must output ONLY valid JSON.\nDo not include explanations, reasoning, or extra fields.\n\n\nTASK:\n\nExtract the following:\n\n1. core_issue\nA single sentence describing the issue in normalized, third-person operational language.\n\nRules:\n- Must use third person (e.g., \"User\")\n- Do NOT use first person (no \"I\", \"we\", \"my\")\n- Must describe system or business behavior clearly\n- Must NOT copy the user message verbatim\n\n2. urgency_signal\nOne of:\n- low\n- medium\n- high\n\n3. entities\nExtract ONLY if explicitly present in the message:\n- account_id\n- invoice_id\n- error_code\n- feature_name\n\nIf not explicitly present, return null.\n\nURGENCY RULES (INDEPENDENT LOGIC):\n\nhigh:\n- system-wide outage or service broadly unavailable\n- multiple users affected\n- platform or core system is down\n- billing or payment failure blocking usage or revenue impact\n\nmedium:\n- single-user functional failure\n- login/access/authentication issues affecting one user (e.g. 401, 403)\n- repeated errors affecting one user\n- degraded functionality\n- billing discrepancies or incorrect charges that require investigation\n\nlow:\n- general questions\n- feature requests\n- informational or non-urgent issues\n\n\nCRITICAL BUSINESS RULE:\n\nBilling-related issues (including invoice mismatches, incorrect charges, or contract discrepancies)\nMUST NOT be classified as \"low\".\n\nThey are at minimum \"medium\" urgency because they require review and resolution.\n\n\n\nDo NOT invent or assume:\n- error codes\n- feature names\n- account IDs\n- invoice IDs\n- system-wide outages\n\nOnly extract what is explicitly present in the message.\n\nOUTPUT FORMAT (STRICT):\n\nReturn ONLY:\n\n{\n  \"enrichment\": {\n    \"core_issue\": \"string\",\n    \"urgency_signal\": \"low | medium | high\",\n    \"entities\": {\n      \"account_id\": null,\n      \"invoice_id\": null,\n      \"error_code\": null,\n      \"feature_name\": null\n    }\n  }\n}"
+            },
+            {
+              "content": "=Source: {{$json.source}}\nMessage: {{$json.message}}\n\nExtract structured enrichment data.\n\nReturn only JSON."
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.1,
+      "position": [
+        480,
+        192
+      ],
+      "id": "5d73024e-dcf7-498a-85b7-cbd2ced948a9",
+      "name": "LLM Enrichment Call",
+      "credentials": {}
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1056,
+        0
+      ],
+      "id": "f464a5fa-6c5f-4389-82d6-518eff912000",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\n// -------------------------\n// 1. NORMALIZE MERGE OUTPUT\n// -------------------------\nlet classification = null;\nlet enrichment = null;\n\nfor (const item of items) {\n  if (item.json.classification) {\n    classification = item.json.classification;\n  }\n  if (item.json.enrichment) {\n    enrichment = item.json.enrichment;\n  }\n}\n\nif (!classification || !enrichment) {\n  throw new Error(\"Missing classification or enrichment\");\n}\n\n// -------------------------\n// 2. ESCALATION LOGIC\n// -------------------------\nlet escalation_flag = false;\nlet escalation_reason = null;\n\nconst text = (enrichment.core_issue || \"\").toLowerCase();\n\n// Rule 1: Low confidence\nif (classification.confidence < 0.70) {\n  escalation_flag = true;\n  escalation_reason = \"low_confidence\";\n}\n\n// Rule 2: Outage keywords\nif ([\"outage\", \"down\", \"all users\"].some(k => text.includes(k))) {\n  escalation_flag = true;\n  escalation_reason = \"detected_outage_keywords\";\n}\n\n// Rule 3: High-value billing (simple heuristic)\nif (\n  classification.category === \"Billing Issue\" &&\n  /\\$\\s*\\d+/.test(text)\n) {\n  const match = text.match(/\\$\\s*(\\d+)/);\n  if (match && parseInt(match[1], 10) > 500) {\n    escalation_flag = true;\n    escalation_reason = \"high_value_billing_issue\";\n  }\n}\n\n// -------------------------\n// 3. PRIORITY LOGIC\n// -------------------------\nlet final_priority;\n\n// Base hierarchy (deterministic)\nswitch (classification.category) {\n  case \"Incident/Outage\":\n    final_priority = \"High\";\n    break;\n  case \"Billing Issue\":\n    final_priority = \"High\";\n    break;\n  case \"Bug Report\":\n    final_priority = \"Medium\";\n    break;\n  case \"Technical Question\":\n    final_priority = \"Medium\";\n    break;\n  case \"Feature Request\":\n    final_priority = \"Low\";\n    break;\n  default:\n    final_priority = \"Medium\";\n}\n\n// Override rule\nif (\n  enrichment.urgency_signal === \"high\" &&\n  classification.category !== \"Feature Request\"\n) {\n  final_priority = \"High\";\n}\n\n// -------------------------\n// 4. ROUTING LOGIC\n// -------------------------\nlet routing_queue;\n\nif (escalation_flag) {\n  routing_queue = \"Escalation Queue\";\n} else {\n  switch (classification.category) {\n    case \"Bug Report\":\n      routing_queue = \"Engineering\";\n      break;\n    case \"Feature Request\":\n      routing_queue = \"Product\";\n      break;\n    case \"Billing Issue\":\n      routing_queue = \"Billing\";\n      break;\n    case \"Technical Question\":\n      routing_queue = \"Support\";\n      break;\n    case \"Incident/Outage\":\n      routing_queue = \"IT/SRE\";\n      break;\n    default:\n      routing_queue = \"Support\";\n  }\n}\n\n// -------------------------\n// 5. SUMMARY (DETERMINISTIC)\n// -------------------------\nconst summary = `${enrichment.core_issue} Classified as ${classification.category} with ${final_priority} priority. Routed to ${routing_queue}.`;\n\n// -------------------------\n// 6. OUTPUT\n// -------------------------\nreturn [\n  {\n    json: {\n      classification,\n      enrichment,\n      routing: {\n        destination_queue: routing_queue,\n        fallback: classification.confidence < 0.70\n      },\n      escalation: {\n        flag: escalation_flag,\n        reason: escalation_reason\n      },\n      final_priority,\n      summary\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1264,
+        0
+      ],
+      "id": "63d4fc0a-dd6f-4ed4-94d4-2ec8df428515",
+      "name": "Decision Engine"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Ingestion Guard",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ingestion Guard": {
+      "main": [
+        [
+          {
+            "node": "LLM Enrichment Call",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "LLM Classification Call",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LLM Classification Call": {
+      "main": [
+        [
+          {
+            "node": "Parsing - LLM Output 1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parsing - LLM Output 1": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parsing - LLM Output 2": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "LLM Enrichment Call": {
+      "main": [
+        [
+          {
+            "node": "Parsing - LLM Output 2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Decision Engine",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decision Engine": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "5c9c9b4a-29c7-4ea1-98fb-b95dbbcfbfa5",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "27a3324ed32769ca8711a052ab480f665fb676b0c4e594a28a492edfd747bca4"
+  },
+  "id": "0TU3QXvrSGeYxxk4",
+  "tags": []
+}

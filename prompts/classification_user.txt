@@ -1,0 +1,6 @@
+Classify this support message.
+
+Source: {{ source }}
+Message: {{ message }}
+
+Return only JSON.

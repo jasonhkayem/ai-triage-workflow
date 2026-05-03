@@ -1,0 +1,188 @@
+[
+  {
+    "source": "Email",
+    "message": "Hi, I tried logging in this morning and keep getting a 403 error. My account is arcvault.io/user/jsmith. This started after your update last Tuesday.",
+    "output": {
+      "classification": {
+        "category": "Bug Report",
+        "priority": "Medium",
+        "confidence": 0.85
+      },
+      "enrichment": {
+        "core_issue": "User is experiencing a login issue due to a 403 error after a recent update.",
+        "urgency_signal": "medium",
+        "entities": {
+          "account_id": "arcvault.io/user/jsmith",
+          "invoice_id": null,
+          "error_code": "403",
+          "feature_name": null
+        }
+      },
+      "routing": {
+        "destination_queue": "Engineering",
+        "fallback": false
+      },
+      "escalation": {
+        "flag": false,
+        "reason": null
+      },
+      "final_priority": "Medium",
+      "summary": "User is experiencing a login issue due to a 403 error after a recent update. Classified as Bug Report with Medium priority. Routed to Engineering."
+    }
+  },
+  {
+    "source": "Web Form",
+    "message": "We'd love to see a bulk export feature for our audit logs. We're a compliance-heavy org and this would save us hours every month.",
+    "output": {
+      "classification": {
+        "category": "Feature Request",
+        "priority": "Low",
+        "confidence": 0.9
+      },
+      "enrichment": {
+        "core_issue": "User requests a bulk export feature for audit logs to improve efficiency in compliance processes.",
+        "urgency_signal": "low",
+        "entities": {
+          "account_id": null,
+          "invoice_id": null,
+          "error_code": null,
+          "feature_name": null
+        }
+      },
+      "routing": {
+        "destination_queue": "Product",
+        "fallback": false
+      },
+      "escalation": {
+        "flag": false,
+        "reason": null
+      },
+      "final_priority": "Low",
+      "summary": "User requests a bulk export feature for audit logs to improve efficiency in compliance processes. Classified as Feature Request with Low priority. Routed to Product."
+    }
+  },
+  {
+    "source": "Support Portal",
+    "message": "Invoice #8821 shows a charge of $1,240 but our contract rate is $980/month. Can someone look into this?",
+    "output": {
+      "classification": {
+        "category": "Billing Issue",
+        "priority": "High",
+        "confidence": 0.9
+      },
+      "enrichment": {
+        "core_issue": "User reports a discrepancy in the invoice amount compared to the contract rate.",
+        "urgency_signal": "medium",
+        "entities": {
+          "account_id": null,
+          "invoice_id": "8821",
+          "error_code": null,
+          "feature_name": null
+        }
+      },
+      "routing": {
+        "destination_queue": "Billing",
+        "fallback": false
+      },
+      "escalation": {
+        "flag": false,
+        "reason": null
+      },
+      "final_priority": "High",
+      "summary": "User reports a discrepancy in the invoice amount compared to the contract rate. Classified as Billing Issue with High priority. Routed to Billing."
+    }
+  },
+  {
+    "source": "Email",
+    "message": "I'm not sure if this is the right place to ask, but is there a way to set up SSO with Okta? We're evaluating switching our auth provider.",
+    "output": {
+      "classification": {
+        "category": "Technical Question",
+        "priority": "Low",
+        "confidence": 0.85
+      },
+      "enrichment": {
+        "core_issue": "User is inquiring about setting up SSO with Okta while evaluating switching authentication providers.",
+        "urgency_signal": "low",
+        "entities": {
+          "account_id": null,
+          "invoice_id": null,
+          "error_code": null,
+          "feature_name": null
+        }
+      },
+      "routing": {
+        "destination_queue": "Support",
+        "fallback": false
+      },
+      "escalation": {
+        "flag": false,
+        "reason": null
+      },
+      "final_priority": "Medium",
+      "summary": "User is inquiring about setting up SSO with Okta while evaluating switching authentication providers. Classified as Technical Question with Medium priority. Routed to Support."
+    }
+  },
+  {
+    "source": "Web Form",
+    "message": "Your dashboard stopped loading for us around 2pm EST. Checked our end — it's definitely on yours. Multiple users affected.",
+    "output": {
+      "classification": {
+        "category": "Incident/Outage",
+        "priority": "High",
+        "confidence": 0.95
+      },
+      "enrichment": {
+        "core_issue": "Dashboard is not loading, affecting multiple users.",
+        "urgency_signal": "high",
+        "entities": {
+          "account_id": null,
+          "invoice_id": null,
+          "error_code": null,
+          "feature_name": null
+        }
+      },
+      "routing": {
+        "destination_queue": "IT/SRE",
+        "fallback": false
+      },
+      "escalation": {
+        "flag": false,
+        "reason": null
+      },
+      "final_priority": "High",
+      "summary": "Dashboard is not loading, affecting multiple users. Classified as Incident/Outage with High priority. Routed to IT/SRE."
+    }
+  },
+  {
+    "source": "Email (Synthetic Escalation Test)",
+    "message": "Our entire platform is down for all users globally after the latest deployment. Nothing is working across any account.",
+    "output": {
+      "classification": {
+        "category": "Incident/Outage",
+        "priority": "High",
+        "confidence": 1
+      },
+      "enrichment": {
+        "core_issue": "User reports a complete outage of the platform affecting all users globally after the latest deployment.",
+        "urgency_signal": "high",
+        "entities": {
+          "account_id": null,
+          "invoice_id": null,
+          "error_code": null,
+          "feature_name": null
+        }
+      },
+      "routing": {
+        "destination_queue": "Escalation Queue",
+        "fallback": false
+      },
+      "escalation": {
+        "flag": true,
+        "reason": "detected_outage_keywords"
+      },
+      "final_priority": "High",
+      "summary": "User reports a complete outage of the platform affecting all users globally after the latest deployment. Classified as Incident/Outage with High priority. Routed to Escalation Queue."
+    }
+  }
+]
